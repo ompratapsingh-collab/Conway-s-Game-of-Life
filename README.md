@@ -74,4 +74,4 @@ Open `tests/verify.html` in your browser to run all **52 unit tests across 10 su
 
 ## Declaration
 
-**AI coading tools are used**
+**This project was designed, directed and tested by Om Pratap with the assistance of AI coding tools for code implementation and optimization.**
