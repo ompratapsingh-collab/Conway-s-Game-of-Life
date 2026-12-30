@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Conway's Game of Life - Tests</title>
+  <style>
+    .pass { color: green; }
+    .fail { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Conway's Game of Life - Verification Tests</h1>
+  <p id="summary">Running tests...</p>
+  <hr />
+  <div id="results"></div>
+
+  <script src="../src/automaton.js"></script>
+  <script src="../src/patterns.js"></script>
+  <script src="../src/engine.js"></script>
+  <script src="../src/renderer.js"></script>
+  <script src="../src/renderer3d.js"></script>
+  <script src="../src/album.js"></script>
+  <script src="./automaton.test.js"></script>
+  <script src="./engine.test.js"></script>
+  <script>
+    (function () {
+      var summaryEl = document.getElementById('summary');
+      var resultsEl = document.getElementById('results');
+
+      var mathReport = window.GameOfLifeTests.runAutomatonTests();
+      var engineReport = window.GameOfLifeTests.runEngineTests();
+
+      var totalPassed = mathReport.passed + engineReport.passed;
+      var totalFailed = mathReport.failed + engineReport.failed;
+      var totalTests = mathReport.total + engineReport.total;
+      var allSuites = mathReport.suites.concat(engineReport.suites);
+
+      summaryEl.innerHTML = '<b>' + totalPassed + ' / ' + totalTests + ' passed</b>' +
+        (totalFailed > 0 ? ' (' + totalFailed + ' failed)' : ' - All passed');
+      summaryEl.className = totalFailed === 0 ? 'pass' : 'fail';
+
+      for (var i = 0; i < allSuites.length; i++) {
+        var s = allSuites[i];
+
+        var heading = document.createElement('h3');
+        heading.textContent = s.name + ' (' + s.passed + '/' + s.tests.length + ')';
+        resultsEl.appendChild(heading);
+
+        var ul = document.createElement('ul');
+        for (var j = 0; j < s.tests.length; j++) {
+          var t = s.tests[j];
+          var li = document.createElement('li');
+
+          var label = document.createElement('b');
+          label.className = t.passed ? 'pass' : 'fail';
+          label.textContent = t.passed ? 'PASS' : 'FAIL';
+
+          li.appendChild(label);
+          li.appendChild(
+            document.createTextNode(' - ' + t.title + ' (' + t.durationMs.toFixed(2) + ' ms)')
+          );
+
+          if (!t.passed) {
+            var err = document.createElement('pre');
+            err.className = 'fail';
+            err.textContent = t.error;
+            li.appendChild(err);
+          }
+
+          ul.appendChild(li);
+        }
+
+        resultsEl.appendChild(ul);
+      }
+    })();
+  </script>
+</body>
+</html>

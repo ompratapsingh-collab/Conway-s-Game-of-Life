@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="emerald" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conway's Game of Life — Local Simulator</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <button id="brand-trigger" class="brand-trigger" type="button">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-title">Conway's Game of Life</span>
+        </button>
+        <span class="brand-tag">B3/S23</span>
+      </div>
+
+      <div class="telemetry" aria-live="polite">
+        <div class="telemetry-group">
+          <span class="group-tag">Global</span>
+          <div class="metric">
+            <span class="metric-label">Gen</span>
+            <span id="stat-gen" class="metric-value">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Total</span>
+            <span id="stat-total" class="metric-value">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Alive</span>
+            <span id="stat-pop" class="metric-value alive">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Dead</span>
+            <span id="stat-dead" class="metric-value">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Grid</span>
+            <span id="stat-grid" class="metric-value">0×0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Zoom</span>
+            <span id="stat-zoom" class="metric-value">14px</span>
+          </div>
+        </div>
+
+        <div id="selection-group" class="telemetry-group selection-group empty" hidden>
+          <span id="sel-tag" class="group-tag">Selection</span>
+          <div class="metric">
+            <span class="metric-label">Total</span>
+            <span id="sel-total" class="metric-value">—</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Alive</span>
+            <span id="sel-alive" class="metric-value alive">—</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Dead</span>
+            <span id="sel-dead" class="metric-value">—</span>
+          </div>
+          <button id="clear-selection-cells" class="sel-action-btn" type="button" title="Kill cells inside selection (Del)">Clear Area</button>
+          <button id="clear-selection" class="sel-action-btn" type="button" title="Dismiss selection (Esc)" aria-label="Dismiss selection">×</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="menu-bar" aria-label="Menu bar">
+      <div class="menu-left">
+        <span class="bar-badge">Menu</span>
+        <div class="menu-tabs" role="tablist" aria-label="Menu sections">
+          <button class="menu-tab active" type="button" role="tab" data-menu="run" aria-selected="true">Run</button>
+          <button class="menu-tab" type="button" role="tab" data-menu="random" aria-selected="false">Random</button>
+          <button class="menu-tab" type="button" role="tab" data-menu="brush" aria-selected="false">Brush</button>
+          <button class="menu-tab" type="button" role="tab" data-menu="visual" aria-selected="false">Visual</button>
+        </div>
+      </div>
+
+      <div class="menu-center">
+        <div class="segmented" role="group" aria-label="Canvas tools">
+          <button class="btn active" type="button" data-tool="draw" aria-pressed="true" title="Draw / Erase pixels (1)">Draw</button>
+          <button class="btn" type="button" data-tool="select" aria-pressed="false" title="Select rectangular area for live counts (2)">Select</button>
+          <button class="btn" type="button" data-tool="stamp" aria-pressed="false" title="Stamp pattern with ghost preview (3)">Stamp</button>
+        </div>
+      </div>
+
+      <div class="menu-right">
+        <label class="control-label" for="boundary-select">Edge</label>
+        <select id="boundary-select" class="select" aria-label="Boundary topology" title="Edge behavior">
+          <option value="absorbing" selected>Vanish</option>
+          <option value="bounded">Wall</option>
+          <option value="toroidal">Wrap</option>
+        </select>
+
+        <label class="control-label" for="theme-select">Theme</label>
+        <select id="theme-select" class="select" aria-label="Color theme" title="Color theme">
+          <option value="emerald" selected>Emerald</option>
+          <option value="cyan">Cyan</option>
+          <option value="amber">Amber</option>
+          <option value="monochrome">Mono</option>
+        </select>
+
+        <button
+          id="mode-toggle"
+          class="mode-switch"
+          type="button"
+          role="switch"
+          aria-checked="true"
+          title="Toggle Light / Dark mode"
+        >
+          <span class="mode-icon sun" aria-hidden="true">☀</span>
+          <span class="mode-track" aria-hidden="true">
+            <span class="mode-thumb"></span>
+          </span>
+          <span class="mode-icon moon" aria-hidden="true">☾</span>
+        </button>
+
+        <button id="btn-help" class="btn icon-btn" type="button" aria-expanded="false" title="Keyboard shortcuts (?)">?</button>
+      </div>
+    </nav>
+
+    <section class="action-bar" aria-label="Action bar">
+      <div class="action-slot action-left">
+        <div class="action-panel" data-menu-panel="run">
+          <button
+            id="play-toggle"
+            class="toggle-switch"
+            type="button"
+            role="switch"
+            aria-checked="true"
+            title="Toggle Play / Pause (Space)"
+          >
+            <span class="toggle-text off">Paused</span>
+            <span class="toggle-track" aria-hidden="true">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span class="toggle-text on">Running</span>
+          </button>
+
+          <button id="btn-step-back" class="btn accent-outline" type="button" title="Step back 1 generation (Left Arrow or ,)" hidden disabled>
+            Step -1
+          </button>
+          <button id="btn-step" class="btn accent-outline" type="button" title="Advance 1 generation (Right Arrow or .)" hidden>
+            Step +1
+          </button>
+        </div>
+
+        <div class="action-panel" data-menu-panel="random" hidden>
+          <button id="btn-random-grid" class="btn primary-active" type="button" title="Generate random soup across full grid (N)">
+            Generate Soup
+          </button>
+          <div class="inline-slider">
+            <label class="control-label" for="density-slider">Density</label>
+            <input id="density-slider" class="slider" type="range" min="5" max="65" value="26" aria-label="Random live cell density" />
+            <span id="density-value" class="mono-readout">26%</span>
+          </div>
+          <button id="btn-random-area" class="btn" type="button" title="Seed random cells inside the active selection box" disabled>
+            Seed Area
+          </button>
+        </div>
+
+        <div class="action-panel" data-menu-panel="brush" hidden>
+          <span class="control-label">Size</span>
+          <div class="segmented brush-seg" role="group" aria-label="Brush size">
+            <button class="btn active" type="button" data-brush-size="1" aria-pressed="true" title="Single pixel brush (1×1)">1×1</button>
+            <button class="btn" type="button" data-brush-size="3" aria-pressed="false" title="3×3 square brush">3×3</button>
+            <button class="btn" type="button" data-brush-size="5" aria-pressed="false" title="5×5 square brush">5×5</button>
+            <button class="btn" type="button" data-brush-size="spray" aria-pressed="false" title="Random spray brush">Spray</button>
+          </div>
+
+          <span class="panel-divider" aria-hidden="true"></span>
+
+          <span class="control-label">Mirror</span>
+          <div class="segmented brush-seg" role="group" aria-label="Mirror symmetry">
+            <button class="btn active" type="button" data-symmetry="none" aria-pressed="true" title="No mirror symmetry (M)">Off</button>
+            <button class="btn" type="button" data-symmetry="horizontal" aria-pressed="false" title="Mirror Left ↔ Right across vertical axis (M)">↔</button>
+            <button class="btn" type="button" data-symmetry="vertical" aria-pressed="false" title="Mirror Top ↕ Bottom across horizontal axis (M)">↕</button>
+            <button class="btn" type="button" data-symmetry="quad" aria-pressed="false" title="4-Way Kaleidoscope symmetry (M)">4-Way</button>
+          </div>
+        </div>
+
+        <div class="action-panel" data-menu-panel="visual" hidden>
+          <div class="segmented compact-seg" role="group" aria-label="Display dimension">
+            <button id="btn-view-2d" class="btn active" type="button" aria-pressed="true" title="Classic 2D Pixel Grid (V)">2D Grid</button>
+            <button id="btn-view-3d" class="btn" type="button" aria-pressed="false" title="Interactive 3D Graph Representation (V)">3D Graph</button>
+          </div>
+
+          <button id="btn-age-heat" class="btn" type="button" aria-pressed="false" title="Color cells by lifespan / age heatmap (H)">
+            Age Heat
+          </button>
+
+          <div id="graph-3d-controls" class="sub-controls" hidden>
+            <select id="height-mode-select" class="select" aria-label="3D pillar height metric" title="3D pillar height metric">
+              <option value="age" selected>Height: Age</option>
+              <option value="wave">Height: Wave</option>
+            </select>
+            <button id="btn-auto-orbit" class="btn" type="button" aria-pressed="false" title="Toggle gentle 3D auto-orbit">↻ Orbit</button>
+            <button id="btn-reset-3d" class="btn" type="button" title="Reset 3D camera angle">Reset 3D</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-slot action-center">
+        <button id="btn-reset" class="btn" type="button" title="Rewind to t = 0 snapshot">Reset</button>
+        <button id="btn-clear" class="btn" type="button" title="Clear all pixels (C)">Clear</button>
+      </div>
+
+      <div class="action-slot action-right">
+        <div id="stamp-controls" class="stamp-controls" hidden>
+          <select id="stamp-select" class="select" aria-label="Pattern to stamp"></select>
+          <button id="btn-delete-custom" class="btn icon-btn danger-hover" type="button" title="Delete selected custom pattern" hidden>🗑</button>
+          <button id="btn-rotate-stamp" class="btn" type="button" title="Rotate stamp 90° clockwise (R)">
+            ↻ <span id="stamp-angle">0°</span>
+          </button>
+          <button id="btn-stamp-flip-h" class="btn icon-btn" type="button" title="Flip stamp horizontally (X)">⇄</button>
+          <button id="btn-stamp-flip-v" class="btn icon-btn" type="button" title="Flip stamp vertically (Y)">⇅</button>
+        </div>
+
+        <div id="selection-actions" class="selection-actions" hidden>
+          <button id="btn-sel-copy" class="btn" type="button" title="Copy selected cells (Ctrl+C)">Copy</button>
+          <button id="btn-sel-cut" class="btn" type="button" title="Cut selected cells (Ctrl+X)">Cut</button>
+          <button id="btn-sel-paste" class="btn" type="button" title="Paste clipboard as stamp (Ctrl+V)" disabled>Paste</button>
+          <button id="btn-sel-flip-h" class="btn icon-btn" type="button" title="Flip selected region horizontally (X)">⇄</button>
+          <button id="btn-sel-flip-v" class="btn icon-btn" type="button" title="Flip selected region vertically (Y)">⇅</button>
+          <button id="btn-sel-invert" class="btn" type="button" title="Invert alive/dead in selection (I)">Invert</button>
+          <button id="btn-sel-save" class="btn accent-outline" type="button" title="Save selection as reusable custom stamp">Save</button>
+        </div>
+
+        <div id="tool-context-wrap" class="context-wrap">
+          <button id="btn-quick-paste" class="btn accent-outline" type="button" title="Paste copied block as stamp (Ctrl+V)" hidden>Paste</button>
+          <span id="tool-context-badge" class="context-badge">Smart brush · Shift+Drag selects</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="side-bar left-bar" aria-label="Speed, trail, and grid controls">
+        <div class="side-section">
+          <span class="side-title">Speed</span>
+          <span id="speed-value" class="side-readout">14/s</span>
+          <span class="vslider-bound">60</span>
+          <div class="vslider-wrap">
+            <input
+              id="speed-slider"
+              class="vslider"
+              type="range"
+              min="1"
+              max="60"
+              value="14"
+              aria-label="Generations per second"
+              title="Simulation speed (generations/sec)"
+            />
+          </div>
+          <span class="vslider-bound">1</span>
+        </div>
+
+        <div class="side-divider" aria-hidden="true"></div>
+
+        <div class="side-toggles">
+          <div class="side-section">
+            <span class="side-title">Trail</span>
+            <button
+              id="btn-toggle-trail"
+              class="btn grid-side-btn"
+              type="button"
+              aria-pressed="false"
+              title="Toggle cell fade trails (T)"
+            >
+              <span class="grid-glyph" aria-hidden="true">✦</span>
+              <span id="trail-state-label">Off</span>
+            </button>
+          </div>
+
+          <div class="side-section">
+            <span class="side-title">Grid</span>
+            <button
+              id="btn-toggle-grid"
+              class="btn grid-side-btn active"
+              type="button"
+              aria-pressed="true"
+              title="Toggle gridlines (G)"
+            >
+              <span class="grid-glyph" aria-hidden="true">⊞</span>
+              <span id="grid-state-label">On</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="center-column">
+        <main id="stage" class="stage">
+          <canvas id="life-canvas" aria-label="Conway's Game of Life lattice"></canvas>
+
+          <aside id="save-stamp-popover" class="save-popover" hidden>
+            <div class="help-header">
+              <span>Save Selection as Stamp</span>
+              <button id="btn-cancel-save" class="sel-action-btn" type="button" aria-label="Cancel">×</button>
+            </div>
+            <form id="save-stamp-form" class="save-form">
+              <input
+                id="save-stamp-name"
+                class="text-input"
+                type="text"
+                maxlength="36"
+                placeholder="Pattern name..."
+                autocomplete="off"
+                required
+              />
+              <button class="btn primary-active" type="submit">Save</button>
+            </form>
+          </aside>
+
+          <aside id="help-popover" class="help-popover" hidden>
+            <div class="help-header">
+              <span>Keyboard Shortcuts</span>
+              <button id="btn-close-help" class="sel-action-btn" type="button" aria-label="Close shortcuts">×</button>
+            </div>
+            <ul class="shortcut-list">
+              <li><span>Play / Pause</span><kbd>Space</kbd></li>
+              <li><span>Step +1 / Step -1</span><kbd>→</kbd> / <kbd>←</kbd></li>
+              <li><span>Draw / Select / Stamp</span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></li>
+              <li><span>Brush size / Mirror</span><kbd>[</kbd> <kbd>]</kbd> / <kbd>M</kbd></li>
+              <li><span>Area select (Excel)</span><kbd>Shift+Drag</kbd> / <kbd>Shift+Arrows</kbd></li>
+              <li><span>Copy / Cut / Paste block</span><kbd>Ctrl+C</kbd> <kbd>X</kbd> <kbd>V</kbd></li>
+              <li><span>Flip H / V / Invert</span><kbd>X</kbd> / <kbd>Y</kbd> / <kbd>I</kbd></li>
+              <li><span>Rotate stamp 90°</span><kbd>R</kbd></li>
+              <li><span>2D ↔ 3D Graph / Age Heat</span><kbd>V</kbd> / <kbd>H</kbd></li>
+              <li><span>Toggle Trail / Grid</span><kbd>T</kbd> / <kbd>G</kbd></li>
+              <li><span>Pan (keyboard / mouse)</span><kbd>WASD</kbd> / <kbd>Right-Drag</kbd></li>
+              <li><span>Clear selection / cells</span><kbd>Esc</kbd> / <kbd>Del</kbd></li>
+              <li><span>Clear grid / Random soup</span><kbd>C</kbd> / <kbd>N</kbd></li>
+              <li><span>Zoom in / out / fit</span><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></li>
+            </ul>
+          </aside>
+        </main>
+
+        <div id="stage-hint" class="stage-hint" role="status"></div>
+      </div>
+
+      <aside class="side-bar right-bar" aria-label="Zoom and pan controls">
+        <div class="side-section">
+          <span class="side-title">Zoom</span>
+          <button id="btn-zoom-in" class="btn side-btn" type="button" title="Zoom in (+)">+</button>
+          <span id="side-zoom-value" class="side-readout">14px</span>
+          <button id="btn-zoom-out" class="btn side-btn" type="button" title="Zoom out (-)">−</button>
+          <button id="btn-zoom-fit" class="btn side-btn fit-btn" type="button" title="Fit grid to frame (0)">Fit</button>
+        </div>
+
+        <div class="side-divider" aria-hidden="true"></div>
+
+        <div id="pan-section" class="side-section pan-section" title="Pan when zoomed in (WASD, Right-drag, Middle-drag, Alt+drag, or D-pad)">
+          <span class="side-title">Pan</span>
+          <div class="pan-pad" role="group" aria-label="Directional pan controls">
+            <button class="pan-btn pan-up" type="button" data-pan="0,1" aria-label="Pan up" title="Pan up (W)">▲</button>
+            <button class="pan-btn pan-left" type="button" data-pan="1,0" aria-label="Pan left" title="Pan left (A)">◀</button>
+            <button id="pan-knob" class="pan-knob" type="button" aria-label="Drag to pan or click to center" title="Drag knob to pan · Click to center">✦</button>
+            <button class="pan-btn pan-right" type="button" data-pan="-1,0" aria-label="Pan right" title="Pan right (D)">▶</button>
+            <button class="pan-btn pan-down" type="button" data-pan="0,-1" aria-label="Pan down" title="Pan down (S)">▼</button>
+          </div>
+          <span class="pan-tip">WASD<br/>R-Drag</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Overlays: Brand Info Modal, About Popup, Pattern/Logic-Gate Album, Exit Screen -->
+  <div id="brand-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="brand-modal" role="dialog" aria-modal="true" aria-label="Conway's Game of Life">
+      <div class="showcase-wrap">
+        <canvas id="showcase-canvas" class="showcase-canvas" aria-label="Live pattern animation"></canvas>
+        <div class="showcase-pills" role="group" aria-label="Featured patterns">
+          <button class="showcase-pill active" type="button" data-showcase="glider" aria-pressed="true">Glider</button>
+          <button class="showcase-pill" type="button" data-showcase="pulsar" aria-pressed="false">Pulsar</button>
+          <button class="showcase-pill" type="button" data-showcase="lwss" aria-pressed="false">Spaceship</button>
+          <button class="showcase-pill" type="button" data-showcase="gosperGliderGun" aria-pressed="false">Glider Gun</button>
+          <button class="showcase-pill" type="button" data-showcase="beacon" aria-pressed="false">Beacon</button>
+        </div>
+      </div>
+
+      <div class="wiki-link-row">
+        <a
+          class="wiki-link"
+          href="https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Search Conway's Game of Life ↗
+        </a>
+      </div>
+
+      <div class="rules-box">
+        <h2 class="rules-heading">Rules (B3/S23)</h2>
+        <ol class="rules-list">
+          <li><strong>Underpopulation:</strong> Any live cell with fewer than 2 live neighbors dies.</li>
+          <li><strong>Survival:</strong> Any live cell with 2 or 3 live neighbors lives on.</li>
+          <li><strong>Overpopulation:</strong> Any live cell with more than 3 live neighbors dies.</li>
+          <li><strong>Reproduction:</strong> Any dead cell with exactly 3 live neighbors becomes alive.</li>
+        </ol>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-open-album" class="btn primary-active" type="button">View Album</button>
+        <button id="btn-open-about" class="btn" type="button">About</button>
+        <button id="btn-exit-sim" class="btn danger-hover" type="button">Exit Simulation</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="about-modal-backdrop" class="modal-backdrop" hidden>
+    <div class="about-modal" role="dialog" aria-modal="true" aria-label="About">
+      <p class="creator-text">Creator: Om Pratap</p>
+    </div>
+  </div>
+
+  <div id="album-screen" class="album-screen" hidden>
+    <header class="album-header">
+      <div class="album-header-left">
+        <span class="album-brand">Pattern &amp; Logic Gate Album</span>
+        <div class="album-picker">
+          <button id="btn-album-prev" class="btn icon-btn" type="button" title="Previous item" aria-label="Previous">‹</button>
+          <select id="album-select" class="select album-select" aria-label="Select pattern or logic gate"></select>
+          <button id="btn-album-next" class="btn icon-btn" type="button" title="Next item" aria-label="Next">›</button>
+        </div>
+      </div>
+
+      <div class="album-header-right">
+        <button id="btn-album-play-pause" class="btn" type="button" title="Pause / Play (Space)">⏸ Pause</button>
+        <button id="btn-album-replay" class="btn" type="button" title="Restart animation">Replay</button>
+        <button id="btn-album-speed" class="btn" type="button" title="Cycle animation speed">1×</button>
+        <button id="btn-album-load-main" class="btn accent-outline" type="button" title="Load this pattern in the main simulator">Load in Sim</button>
+        <button id="btn-album-exit" class="btn primary-active" type="button">Exit Album</button>
+      </div>
+    </header>
+
+    <div class="album-body">
+      <div class="album-stage">
+        <canvas id="album-canvas" class="album-canvas" aria-label="Album pattern animation"></canvas>
+
+        <div id="album-gate-bar" class="album-gate-bar" hidden>
+          <button id="gate-toggle-a" class="btn active" type="button" aria-pressed="true">Input A: 1</button>
+          <button id="gate-toggle-b" class="btn" type="button" aria-pressed="false">Input B: 0</button>
+          <span id="gate-out-badge" class="gate-out-badge out-on">Output: 1</span>
+        </div>
+      </div>
+
+      <aside id="album-info" class="album-info" aria-label="Pattern information"></aside>
+    </div>
+  </div>
+
+  <div id="exit-overlay" class="exit-overlay" hidden>
+    <div class="exit-card">
+      <h2>Simulation Ended</h2>
+      <p>All simulation loops have been stopped. You may safely close this browser tab (<kbd>Ctrl+W</kbd>).</p>
+      <button id="btn-reopen-sim" class="btn primary-active" type="button">Reopen Simulator</button>
+    </div>
+  </div>
+
+  <script src="./src/automaton.js"></script>
+  <script src="./src/patterns.js"></script>
+  <script src="./src/engine.js"></script>
+  <script src="./src/renderer.js"></script>
+  <script src="./src/renderer3d.js"></script>
+  <script src="./src/album.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>
